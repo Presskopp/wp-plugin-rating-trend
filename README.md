@@ -10,14 +10,14 @@ It visualizes how plugin ratings evolve over time — something WordPress.org it
 
 - 📈 Rating trend chart for the **last 12 months**
 - ⭐ Monthly average (1–5 stars)
-- 🚫 No gaps: missing months are interpolated
-- 🕒 Stops early once enough data is collected
+- 🚫 No gaps: months without reviews are bridged with a dashed line
+- 🕒 Stops fetching as soon as a page has no reviews from the last 12 months
 - ⚡ Performance-optimized:
-  - 🎯 Partial HTML parsing (reviews only)
+  - 🎯 Only the review listing pages are fetched (in parallel)
   - 💾 Local cache (7 days)
 - 🌍 i18n support
 - 🧠 Smart fallback on localized WordPress sites
-- ❌ No output if reviews are outdated
+- 💬 Short message instead of a chart if there are too few or no recent reviews
 
 ---
 
@@ -75,10 +75,10 @@ The chart will appear on WordPress.org plugin pages below the rating stars.
 ## 🛠 How it works (short)
 
 - Scrapes review pages from `wordpress.org/support/plugin/{slug}/reviews/`
-- Fetches only what’s needed (reviews list)
+- Fetches only the review listing pages (page 1 first, then pages in parallel)
 - Builds a monthly average series
 - Renders a lightweight SVG chart
-- Stops fetching once 12 distinct months are found
+- Stops fetching as soon as a page contains no review from the last 12 months
 
 No external APIs. No tracking. No data leaves your browser.
 
@@ -106,29 +106,29 @@ In short: **faster, more relevant, more useful.**
 There are two different reasons why no chart may be displayed:
 
 **1. Too few recent ratings**  
-If a plugin has received only a very small number of ratings in the last 12 months,  
+If a plugin has received fewer than 5 ratings in the last 12 months,  
 the chart is replaced by a short message (“Not enough ratings to show a trend”).
 
 **2. No recent ratings at all**  
-If a plugin has not received *any* new ratings in over 12 months,  
-no chart is shown at all.
+If a plugin has not received *any* ratings in the last 12 months,  
+a short message (“No current reviews”) is shown instead of the chart.
 
 Why?  
 A “trend” without recent data would be misleading.  
-In this case, showing nothing is better than showing a bad chart.
-
+In both cases, a short message is better than a bad chart.
 
 ---
 
-### ❓ What does “No gaps: missing months are interpolated” mean?
-Some months simply have **no reviews** — that’s normal.
+### ❓ What are the dashed line sections?
+Some months simply have **no reviews** — that's normal.
 
 In those cases:
-- the value is **estimated** based on the surrounding months
-- the chart shows this section as a **dashed line**
+- the chart bridges the gap between the neighbouring months with a **dashed line**
+- no value is calculated for the empty month
 
-Why dashed?  
-👉 Because these values are **not real data points**, but calculated ones.
+Why dashed?
+👉 Because the line there is only a visual connection, **not real data**.
+Months before the first review in the period are not drawn at all.
 
 This keeps the chart readable without pretending false precision.
 
@@ -149,13 +149,15 @@ What happens instead?
 
 ---
 
-### ❓ What does “Partial HTML parsing (reviews only)” mean?
-The extension does **not** load full pages.
+### ❓ What does “Only the review listing pages are fetched” mean?
+The extension does **not** reload the plugin page itself.
 
 Instead, it:
-- fetches only the **review listings**
-- parses only the **HTML parts it actually needs**
+- requests only the **review listing pages** of the plugin
+- reads just the star rating and date of each entry
 - ignores everything else
+
+(Each listing page is still downloaded as a whole; it is just not evaluated beyond that.)
 
 Result:
 - less data transferred
@@ -164,10 +166,8 @@ Result:
 
 ---
 
-### ❓ What does “Stops early once enough data is collected” mean?
-As soon as data for **12 distinct months** is available:
-- no further pages are fetched
-- even if more review pages exist
+### ❓ What does “Stops fetching” mean?
+The review list is sorted newest first. As soon as a page contains **no review from the last 12 months**, no further pages are fetched, because everything after it is older.
 
 This avoids unnecessary requests and keeps things fast.
 

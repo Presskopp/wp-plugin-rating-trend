@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.1.7] – 2026-11-18
+
+- Fix: HTTP errors (e.g. 429) are no longer treated as “no more pages” and cached as empty results
+- Fix: Cached reviews that have since dropped out of the 12-month window are no longer counted
+- Show “No current reviews” when a plugin has no ratings in the last 12 months
+- Use pagehide instead of beforeunload; reload automatically when restored from back/forward cache
+- README aligned with the actual behavior
+- Code cleanup
+- If you are still here, thank you! So I know I'm not wasting my time writing these lines.
+
+---
+
 ## [1.1.6] – 2026-03-05
 
 - Render unto Firefox what is Firefox’s (Firefox users will get https://addons.mozilla.org

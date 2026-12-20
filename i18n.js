@@ -15,7 +15,9 @@ window.wporgReviewsI18n = {
     "tooltip_no_data": "No rating data",
     "tooltip_y": "Y-Axis = Rating (1–5 ⭐)",
     "rating": "rating",
-    "ratings": "ratings"
+    "ratings": "ratings",
+    "load_error": "Could not load rating data",
+    "retry": "Try again",
   },
   "de": {
     "title": "Bewertungstrend",
@@ -33,7 +35,9 @@ window.wporgReviewsI18n = {
     "tooltip_no_data": "Keine Bewertungsdaten",
     "tooltip_y": "Y-Achse = Bewertung (1–5 ⭐)",
     "rating": "Bewertung",
-    "ratings": "Bewertungen"
+    "ratings": "Bewertungen",
+    "load_error": "Bewertungsdaten konnten nicht geladen werden",
+    "retry": "Erneut versuchen",
   },
   "fr": {
     "title": "Tendance des évaluations",
@@ -51,7 +55,9 @@ window.wporgReviewsI18n = {
     "tooltip_no_data": "Aucune donnée d'évaluation",
     "tooltip_y": "Axe Y = Évaluation (1–5 ⭐)",
     "rating": "avis",
-    "ratings": "avis"
+    "ratings": "avis",
+    "load_error": "Impossible de charger les données d'évaluation",
+    "retry": "Réessayer",
   },
   "nl": {
     "title": "Waarderingstrend",
@@ -69,7 +75,9 @@ window.wporgReviewsI18n = {
     "tooltip_no_data": "Geen waarderingsgegevens",
     "tooltip_y": "Y-As = waardering (1–5 ⭐)",
     "rating": "waardering",
-    "ratings": "waarderingen"
+    "ratings": "waarderingen",
+    "load_error": "Waarderingsgegevens konden niet worden geladen",
+    "retry": "Opnieuw proberen",
   },
   "ar": {
     "title": "اتجاه التقييمات",
@@ -87,6 +95,8 @@ window.wporgReviewsI18n = {
     "tooltip_no_data": "لا توجد بيانات تقييم",
     "tooltip_y": "محور Y = التقييم (1–5 ⭐)",
     "rating": "تقييم",
-    "ratings": "تقييمات"
+    "ratings": "تقييمات",
+    "load_error": "تعذّر تحميل بيانات التقييم",
+    "retry": "إعادة المحاولة",
   }
 }

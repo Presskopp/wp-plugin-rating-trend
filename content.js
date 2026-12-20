@@ -1,6 +1,6 @@
 (async function() {
 
-	const VERSION = "1.1.6";
+	const VERSION = "1.1.7";
 
 	// ---------------- Guards ----------------
 	const IS_WPORG =
@@ -14,11 +14,18 @@
 		location.hostname === "wordpress.org";
 
 	const parts = location.pathname.split("/").filter(Boolean);
+
+	// plugin details pages only: /plugins/<slug>/
+	// archives like /plugins/tags/seo/ or /plugins/browse/popular/ do have more segments
+	if (parts.length !== 2) return;
+
 	const slug = parts[1];
-	if (!slug) return;
 
 	const ratingsBlock = document.querySelector(".wp-block-wporg-ratings-stars");
 	if (!ratingsBlock) return;
+
+	// card already exists (e.g. duplicate injection) -> nothing to do
+	if (document.getElementById("rt-card")) return;
 
 	// ------------ browser check ------------
 	const isFirefox = navigator.userAgent.includes("Firefox");
@@ -153,6 +160,18 @@
 				font-size: 16px;
 				margin-bottom: 10px;
 			}
+
+			.rt-retry {
+				margin-top: 6px;
+				padding: 0;
+				font: inherit;
+				font-size: 14px;
+				color: #2563eb;
+				background: none;
+				border: 0;
+				border-bottom: 1px solid currentColor;
+				cursor: pointer;
+			}
 		`;
 		document.head.appendChild(style);
 	}
@@ -191,13 +210,14 @@
 		: "https://chromewebstore.google.com/detail/wp-rating-trend/gmkeigdmjfiefaaicjmihodhfnjclifk";
 
 	const storeLink = `
-		<a href="${storeUrl}" class="rt-footer-link">
+		<a href="${storeUrl}" class="rt-footer-link" target="_blank" rel="noopener">
 			WordPress Plugin Rating Trends v${VERSION}
 		</a>
 	`;
 
 	// ---------------- Card ----------------
 	const card = document.createElement("div");
+	card.id = "rt-card";
 	card.style.cssText = `
 		margin:16px 0 0;
 		padding:18px 18px 3px 18px;
@@ -298,11 +318,11 @@
 
 		// Abort when navigating away
 		const abortListener = () => controller.abort();
-		window.addEventListener("beforeunload", abortListener);
+		window.addEventListener("pagehide", abortListener);
 
 		// Cleanup listener to prevent memory leaks
 		const cleanup = () => {
-			window.removeEventListener("beforeunload", abortListener);
+			window.removeEventListener("pagehide", abortListener);
 		};
 
 		async function fetchPage(page) {
@@ -312,9 +332,8 @@
 
 			const res = await fetch(url, { signal });
 
-			if (!res.ok) {
-				return null;
-			}
+			if (res.status === 404) return null;                // regular: no further page
+			if (!res.ok) throw new Error(`HTTP ${res.status}`); // error -> catch -> completed=false
 
 			return res.text();
 		}
@@ -616,44 +635,73 @@
 			<div style="font-size:16px">${t.scale}</div>
 			<div class="rt-footer">
 				&copy; <span id="rt-year"></span>
-				<a href="https://presskopp.com/" class="rt-footer-link">Presskopp</a> •
+				<a href="https://presskopp.com/" class="rt-footer-link" target="_blank" rel="noopener">Presskopp</a> •
 				${storeLink}
 			</div>
 		`;
 	}
 
+	// ---------------- Error state ----------------
+	function renderError() {
+		card.innerHTML = `
+			${titleHTML}
+			<div class="rt-content">
+				${t.load_error}<br>
+				<button type="button" class="rt-retry">${t.retry}</button>
+			</div>
+		`;
+		card.querySelector(".rt-retry").addEventListener("click", () => run());
+	}
+
 	// ---------------- Run ----------------
-	let reviews = loadCache();
+	async function run() {
+		card.innerHTML = `${titleHTML}${loadingHTML}`;
 
-	if (!reviews) {
-		reviews = await fetchReviews();
+		let reviews = loadCache();
 
-		if (reviews !== null) {
+		if (!reviews) {
+			reviews = await fetchReviews();
+
+			// null = error or termination: Display error message, do not cache
+			if (reviews === null) {
+				renderError();
+				return;
+			}
 			saveCache(reviews);
-		} else {
-			reviews = [];
+		}
+
+		// Fix v1.1.7: Cached reviews that have since dropped out of the 12-month window are no longer counted
+		reviews = reviews.filter(r => {
+			const d = monthKeyToDate(r.month);
+			return d >= startMonth && d <= endMonth;
+		});
+
+		if (reviews.length < 5) {
+			card.innerHTML = `${titleHTML}<div class="rt-content">${reviews.length === 0 ? t.no_recent_data : t.too_few_reviews}</div>`;
+			return;
+		}
+
+		render(buildTimeline(reviews));
+
+		const reviewsCountText = t.reviews_last_12
+			.replace("{count}", reviews.length);
+
+		const countEl = card.querySelector(".rt-review-count");
+		if (countEl) {
+			countEl.textContent = reviewsCountText;
+		}
+
+		const yearEl = document.getElementById("rt-year");
+		if (yearEl) {
+			yearEl.textContent = new Date().getFullYear();
 		}
 	}
 
-	if (reviews.length < 5) {
-		card.innerHTML = `${titleHTML}<div class="rt-content">${t.too_few_reviews}</div>`;
-		return;
-	}
+	// page came from the Back/Forward cache and the fetch was aborted -> reload
+	window.addEventListener("pageshow", (e) => {
+		if (e.persisted && card.querySelector(".rt-retry")) run();
+	});
 
-	render(buildTimeline(reviews));
-
-	const reviewsCountText = t.reviews_last_12
-		.replace("{count}", reviews.length);
-
-	const countEl = card.querySelector(".rt-review-count");
-	if (countEl) {
-		countEl.textContent = reviewsCountText;
-	}
-
-	const year = new Date().getFullYear();
-	const yearEl = document.getElementById("rt-year");
-	if (yearEl) {
-		yearEl.textContent = year;
-	}
+	await run();
 
 })();
